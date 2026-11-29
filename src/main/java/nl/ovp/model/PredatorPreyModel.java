@@ -1,5 +1,8 @@
 package nl.ovp.model;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Iteration 3: {@link CompetitionModel} extended with grey wolves as a top
  * predator, used to answer research question B (effect of releasing wolves).
@@ -29,6 +32,19 @@ public final class PredatorPreyModel implements PopulationModel {
     @Override
     public String name() {
         return "Predator-prey (wolves + cattle, horses, deer)";
+    }
+
+    @Override
+    public Set<ParameterGroup> parameterGroups() {
+        return EnumSet.of(ParameterGroup.GROWTH_RATE, ParameterGroup.CARRYING_CAPACITY, ParameterGroup.COMPETITION, ParameterGroup.CLIMATE, ParameterGroup.WOLVES);
+    }
+
+    @Override
+    public String equations() {
+        return "dN_i/dt = r_i * N_i * (1 - sum_j(alpha_ij * N_j) / K_i') + M_i(t) - kills_i\n"
+            + "kills_i = a_i * w_i * N_i * W / (1 + h * sum_j(a_j * w_j * N_j))\n"
+            + "dW/dt   = sum_i(e_i * kills_i) - m * W\n"
+            + "K_i'    = K_i * grassFactor(deltaT) * max(0, 1 + s_i * deltaT)";
     }
 
     @Override

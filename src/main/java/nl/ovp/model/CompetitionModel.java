@@ -1,5 +1,8 @@
 package nl.ovp.model;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Iteration 2: Lotka-Volterra competition between cattle, horses and deer for
  * shared food (grass), with carrying capacities adjusted for climate change.
@@ -34,6 +37,18 @@ public final class CompetitionModel implements PopulationModel {
     @Override
     public String name() {
         return "Competition (cattle, horses, deer)";
+    }
+
+    @Override
+    public Set<ParameterGroup> parameterGroups() {
+        return EnumSet.of(ParameterGroup.GROWTH_RATE, ParameterGroup.CARRYING_CAPACITY, ParameterGroup.COMPETITION, ParameterGroup.CLIMATE);
+    }
+
+    @Override
+    public String equations() {
+        return "dN_i/dt = r_i * N_i * (1 - sum_j(alpha_ij * N_j) / K_i') + M_i(t)\n"
+            + "K_i'    = K_i * grassFactor(deltaT) * max(0, 1 + s_i * deltaT)\n"
+            + "M_i(t)  = sum of active culls / relocations (0 without events)";
     }
 
     @Override

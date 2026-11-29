@@ -1,5 +1,8 @@
 package nl.ovp.model;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Common contract for a population-dynamics model of the Oostvaardersplassen
  * herbivores (and, where applicable, their predators).
@@ -41,5 +44,23 @@ public interface PopulationModel {
      */
     default double maxStepYears() {
         return Double.POSITIVE_INFINITY;
+    }
+
+    /**
+     * The groups of {@link ModelParameters} this model reads. The GUI greys out
+     * the settings of every other group. Default: all groups, so a model that does
+     * not declare its groups never has a setting wrongly disabled.
+     */
+    default Set<ParameterGroup> parameterGroups() {
+        return EnumSet.allOf(ParameterGroup.class);
+    }
+
+    /**
+     * The model's equations as plain text, one per line, for the GUI's equation
+     * panel. Must agree with the {@code <pre>} block of the class Javadoc and with
+     * {@code docs/MODEL_EQUATIONS.pdf}. Default: empty (no equations shown).
+     */
+    default String equations() {
+        return "";
     }
 }

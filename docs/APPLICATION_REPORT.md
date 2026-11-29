@@ -102,17 +102,48 @@ birth/death columns or the post-2017 data.
 
 ### `nl.ovp.ui` — the Swing GUI
 
-`MainWindow` places `ParameterPanel` on the left and `ChartPanel` on the right.
-Every "Run simulation" click builds a `ModelParameters` from the panel's
-current values, then runs the simulation on a background `SimulationWorker`
-(a `SwingWorker`) so the EDT never blocks; results come back via callbacks that
-update the chart and re-enable the Export button, and failures show a
-`JOptionPane` dialog with a message, not a raw stack trace. `ChartPanel` is a
-from-scratch Java2D line chart: Okabe-Ito colour-blind-safe palette matched by
-series name (cattle/horses/deer/wolves), "nice number" auto-scaled axis ticks
-(Heckbert's algorithm), a legend showing each series' final value, and an
-optional scatter overlay of the observed herd counts, positioned on the
-simulation's time axis via the start-year spinner.
+Reworked on 2026-11-29. `MainWindow` places `ParameterPanel` on the left and three
+tabs on the right: **Simulation**, **Scenario sweep** and **History (data)**, with a
+collapsible **Model equations** panel underneath.
+
+- *Settings.* Model, solver, years, initial cattle/horses/deer, wolves released,
+  temperature rise, grazing area and the three carrying capacities are always open.
+  Every other `ModelParameters` value (wolf predation, growth rates, competition α,
+  climate and temperature profile, seasonal-grazing constants, start year and output
+  step) is in a collapsible section with its own reset. Settings the selected model
+  does not read are greyed out, using `PopulationModel.parameterGroups()`, which
+  `PopulationModelParameterGroupsTest` checks against the derivatives. Values fixed by
+  the brief (α deer→cattle and deer→horses = 0.3, t0 = 20 °C, 60 kg/ha/month,
+  5600 ha) are shown but locked. Climate sensitivities are kept to the signs the brief
+  requires (cattle < 0, horses > 0).
+- *Presets* A (1,100 stable?), B (release wolves) and C (warming) set up and run each
+  research question.
+- *Charts.* `ChartPanel` draws a `ChartData` as a line chart, stacked area (total
+  herbivores against the 1,100 policy line), grouped bars, or a scatter / phase plot,
+  with a hover readout and PNG export. Histogram, box plot and pie chart were left out
+  on purpose: one deterministic run has no distribution to show, and a pie loses the
+  time axis. They become meaningful once uncertainty ensembles exist. One y axis only,
+  so the seasonal model's grass (tonnes) is listed with its final value, not drawn.
+- *Summary line* under the simulation chart: total herbivores against 1,100, each
+  species' change over the last year, extinctions, and "settled" (every series changes
+  by less than 1 % in the last year; a checkable rule, not a stability analysis).
+- *Scenario sweep* runs one simulation per number of wolves (B) or per temperature
+  rise (C) with `solver.ParameterSweep` and plots the end values against the swept
+  value. With the current placeholder wolf parameters the released wolves die out
+  (by ~2038 for 10 wolves), so the wolf sweep is flat until the wolf parameters are
+  calibrated.
+- *History* shows the cleaned datasets (counts with doubtful years hollow and the known
+  events shaded; births; deaths; NOS winter deaths; KNMI temperature and water balance;
+  grass height) and can replay the selected model from 1983 with the known events
+  (`data.HistoryReplay`, shared with the CLI's `--replay`).
+- *Equations* panel: every model's `equations()` and the grass growth potential, the
+  model in use highlighted, with notes on which terms are active for the current
+  settings (e.g. no wolves → predation terms zero).
+- *Theme*: green / purple / blue on Swing's built-in Nimbus look and feel. The chart
+  series colours (cattle purple, horses blue, deer green, wolves amber) were checked
+  pairwise for colour-blind readers.
+
+All simulations still run through `SimulationWorker`, off the EDT; errors show a dialog.
 
 ### `nl.ovp.app` — entry point
 
@@ -187,11 +218,11 @@ Roughly in the order it blocks the research questions:
 4. **UML deliverables** (domain model, use case diagrams, architectural
    design) — required by the course brief (assessment criteria 2.9.2, items
    4–5) but not part of the codebase; not started.
-5. **GUI polish and manual verification**: click through every control in a
-   real session (not just a startup smoke test) — confirm the "Policy target"
-   button, CSV export, and the observed-overlay checkbox/start-year spinner
-   all behave as expected together; currently only verified by reading the
-   code and a headless startup check.
+5. **GUI manual verification**: click through every control of the reworked
+   GUI (2026-11-29) in a real session: presets, collapsible sections and their
+   resets, live update, chart types and phase-plot axes, sweep, history replay,
+   CSV/PNG export. Verified so far by unit tests, a startup check and off-screen
+   renders of the window, not by clicking.
 6. **`data/raw/*.xlsx` and a verification run of `scripts/clean_data.py`** —
    the raw spreadsheets aren't in the repo yet (per the plan, a teammate adds
    them); once they are, run the script and diff its output against the

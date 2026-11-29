@@ -32,6 +32,8 @@ public final class CsvDataLoader {
     private static final Path DEFAULT_CLIMATE_CSV = Path.of("data", "clean", "climate_monthly.csv");
     private static final Path DEFAULT_EVENTS_CSV = Path.of("data", "clean", "herbivore_events.csv");
     private static final Path DEFAULT_WOLF_RATES_CSV = Path.of("data", "clean", "wolf_rates.csv");
+    private static final Path DEFAULT_DYNAMICS_CSV = Path.of("data", "clean", "herbivores_dynamics.csv");
+    private static final Path DEFAULT_WINTER_MORTALITY_CSV = Path.of("data", "clean", "winter_mortality_nos.csv");
 
     /** Loads {@code data/clean/herbivores_counts.csv} relative to the working directory. */
     public List<HerbivoreCount> loadHerbivores() {
@@ -47,7 +49,47 @@ public final class CsvDataLoader {
                 year,
                 parseNullableDouble(table.require(row, "cattle")),
                 parseNullableDouble(table.require(row, "horses")),
-                parseNullableDouble(table.require(row, "deer"))));
+                parseNullableDouble(table.require(row, "deer")),
+                parseBoolean(table.require(row, "reliable"))));
+        }
+        return rows;
+    }
+
+    /** Loads {@code data/clean/herbivores_dynamics.csv} relative to the working directory. */
+    public List<HerbivoreDynamics> loadDynamics() {
+        return loadDynamics(DEFAULT_DYNAMICS_CSV);
+    }
+
+    /** Reads births and deaths per species and year; empty cells stay {@code null} (not imputed). */
+    public List<HerbivoreDynamics> loadDynamics(Path csvPath) {
+        List<HerbivoreDynamics> rows = new ArrayList<>();
+        CsvTable table = readCsv(csvPath);
+        for (Map<String, String> row : table.rows()) {
+            rows.add(new HerbivoreDynamics(
+                Integer.parseInt(table.require(row, "year").trim()),
+                Species.valueOf(table.require(row, "species").trim().toUpperCase()),
+                parseNullableDouble(table.require(row, "count")),
+                parseNullableDouble(table.require(row, "births")),
+                parseNullableDouble(table.require(row, "deaths")),
+                parseBoolean(table.require(row, "reliable"))));
+        }
+        return rows;
+    }
+
+    /** Loads {@code data/clean/winter_mortality_nos.csv} relative to the working directory. */
+    public List<WinterMortality> loadWinterMortality() {
+        return loadWinterMortality(DEFAULT_WINTER_MORTALITY_CSV);
+    }
+
+    /** Reads the NOS winter deaths (all species); {@code winter} is e.g. {@code 2017-2018}. */
+    public List<WinterMortality> loadWinterMortality(Path csvPath) {
+        List<WinterMortality> rows = new ArrayList<>();
+        CsvTable table = readCsv(csvPath);
+        for (Map<String, String> row : table.rows()) {
+            String winter = table.require(row, "winter").trim();
+            rows.add(new WinterMortality(
+                Integer.parseInt(winter.substring(0, winter.indexOf('-'))),
+                parseNullableDouble(table.require(row, "deaths_nos"))));
         }
         return rows;
     }
@@ -139,6 +181,18 @@ public final class CsvDataLoader {
     private static double monthStart(String yyyyMm) {
         String[] parts = yyyyMm.trim().split("-");
         return Integer.parseInt(parts[0]) + (Integer.parseInt(parts[1]) - 1) / 12.0;
+    }
+
+    /** {@code True}/{@code False} as written by pandas; anything else is an error. */
+    private static boolean parseBoolean(String raw) {
+        String trimmed = raw.trim();
+        if (trimmed.equalsIgnoreCase("true")) {
+            return true;
+        }
+        if (trimmed.equalsIgnoreCase("false")) {
+            return false;
+        }
+        throw new IllegalStateException("Expected True or False, got '" + raw + "'");
     }
 
     private static Double parseNullableDouble(String raw) {

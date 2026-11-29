@@ -1,6 +1,7 @@
 package nl.ovp.data;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -65,6 +66,44 @@ class CsvDataLoaderTest {
         assertEquals(30.0, rows.get(0).cattle());
         assertNull(rows.get(0).horses()); // horses introduced 1984
         assertNull(rows.get(0).deer());   // deer only counted from 1992
+    }
+
+    @Test
+    void readsReliabilityFlagOfCounts() {
+        List<HerbivoreCount> rows = new CsvDataLoader().loadHerbivores();
+
+        assertTrue(rows.stream().filter(c -> c.year() == 2010).findFirst().orElseThrow().reliable());
+        assertFalse(rows.stream().filter(c -> c.year() == 2018).findFirst().orElseThrow().reliable());
+    }
+
+    @Test
+    void parsesDynamicsWithEmptyCellsAsNull(@TempDir Path tempDir) throws IOException {
+        Path csv = tempDir.resolve("herbivores_dynamics.csv");
+        Files.writeString(csv, """
+            year,species,count,births,deaths,reliable,note,unexplained_change
+            1983,cattle,30,,0,True,,
+            2018,deer,2320,400,1785,False,cull,
+            """);
+
+        List<HerbivoreDynamics> rows = new CsvDataLoader().loadDynamics(csv);
+
+        assertEquals(Species.CATTLE, rows.get(0).species());
+        assertNull(rows.get(0).births());
+        assertEquals(0.0, rows.get(0).deaths());
+        assertEquals(Species.DEER, rows.get(1).species());
+        assertEquals(1785.0, rows.get(1).deaths());
+        assertFalse(rows.get(1).reliable());
+    }
+
+    @Test
+    void loadsRealProjectDynamicsAndWinterMortality() {
+        CsvDataLoader loader = new CsvDataLoader();
+        assertEquals(129, loader.loadDynamics().size());
+
+        List<WinterMortality> winters = loader.loadWinterMortality();
+        WinterMortality last = winters.get(winters.size() - 1);
+        assertEquals(2017, last.startYear());
+        assertEquals(3226.0, last.deaths());
     }
 
     @Test

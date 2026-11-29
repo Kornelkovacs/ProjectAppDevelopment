@@ -50,6 +50,18 @@ final class ValueSlider extends JPanel {
         slider.setValue(toTicks(value));
     }
 
+    /** Runs {@code listener} whenever the value changes. */
+    void onChange(Runnable listener) {
+        slider.addChangeListener(e -> listener.run());
+    }
+
+    @Override
+    public void setEnabled(boolean enabled) {
+        super.setEnabled(enabled);
+        slider.setEnabled(enabled);
+        valueLabel.setEnabled(enabled);
+    }
+
     @Override
     public void setToolTipText(String text) {
         super.setToolTipText(text);

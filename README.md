@@ -94,13 +94,28 @@ Java never touches the raw `.xlsx` files — only
 
 ### UI layer
 
-`MainWindow` lays out `ParameterPanel` (left) and `ChartPanel` (right).
+`MainWindow` lays out `ParameterPanel` (left) and three tabs on the right:
+**Simulation** (one run), **Scenario sweep** (`SweepPanel`: one run per number of
+wolves or temperature rise, via `solver.ParameterSweep`) and **History (data)**
+(`HistoryPanel`: the cleaned datasets, plus a model replayed from 1983 with the
+known events via `data.HistoryReplay`). A collapsible `EquationsPanel` under the
+tabs shows every model's `equations()`, with the model in use highlighted.
+
+`ParameterPanel` keeps the research-question settings always open (model, solver,
+years, initial herds, wolves, temperature rise, grazing area, K) and puts every
+other `ModelParameters` value in a `CollapsibleSection`. Settings that the selected
+model does not read (`PopulationModel.parameterGroups()`) are greyed out; values
+fixed by the brief are shown but locked. Presets A/B/C set up the three research
+questions.
+
+`ChartPanel` is a dependency-free Java2D chart that draws a `ChartData` as a line
+chart, stacked area (total against the 1,100 policy line), grouped bars, or a
+scatter / phase plot, with a hover readout and PNG export. One y axis only:
+series in another unit (the seasonal model's grass) are listed, not drawn.
 Simulations run on a background `SimulationWorker` (a `SwingWorker`), never on
-the Event Dispatch Thread, and failures surface as a dialog instead of a raw
-stack trace. `ChartPanel` is a dependency-free Java2D line chart with a
-colour-blind-safe palette, readable (auto-scaled) axis ticks, a legend showing
-each series' final value, and an optional scatter overlay of observed herd
-counts mapped onto the simulation's timeline via a start-year spinner.
+the Event Dispatch Thread, and failures surface as a dialog. `Theme` holds the
+green / purple / blue scheme (Nimbus, built into the JDK) and the colour-blind
+checked series colours.
 
 ## Build, run, test
 
@@ -136,7 +151,10 @@ python scripts/clean_climate.py data/raw/knmi data/clean
 ## Adding a new model
 
 1. Implement `PopulationModel` in `nl.ovp.model` (see `LogisticModel` for the
-   smallest example). Document the equation and its source in the class Javadoc.
+   smallest example). Document the equation and its source in the class Javadoc,
+   return the same equations from `equations()` (shown in the GUI), and declare
+   the settings it reads in `parameterGroups()` (the GUI greys out the rest;
+   `PopulationModelParameterGroupsTest` checks the declaration).
 2. Add any new parameters it needs to `ModelParameters`, defaulted and marked
    `// TODO: fit/look up` until calibrated, and include them in `copy()`.
 3. Register an instance in `ModelRegistry.ALL` — the GUI dropdown and the CLI's

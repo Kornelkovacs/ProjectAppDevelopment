@@ -39,6 +39,17 @@ public final class GrassModel {
         return p.meanAnnualTemperature + deltaT + seasonal;
     }
 
+    /**
+     * The grass equations as plain text, for the GUI's equation panel. Must agree
+     * with the class Javadoc and {@code docs/MODEL_EQUATIONS.pdf}.
+     */
+    public static String equations() {
+        return "T(t)         = meanAnnualTemperature + deltaT + seasonalAmplitude * cos(2 pi (t - 6.5/12))\n"
+            + "GP(T)        = exp(-0.5 * ((T - t0) / var)^2)                       t0 = 20 C (C3 grass)\n"
+            + "yield(month) = GP(T) * 60 kg/ha/month * 5600 ha\n"
+            + "grassFactor  = annual yield(deltaT) / annual yield(0)";
+    }
+
     /** Growth potential GP in [0, 1] at the given temperature. */
     public static double growthPotential(double temperatureC, ModelParameters p) {
         double z = (temperatureC - p.grassOptimumTemperature) / p.grassVar;

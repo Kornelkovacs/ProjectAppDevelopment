@@ -1,5 +1,8 @@
 package nl.ovp.model;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Iteration 1: independent logistic growth for each species, ignoring any
  * interaction between cattle, horses and deer and ignoring predation.
@@ -17,6 +20,16 @@ public final class LogisticModel implements PopulationModel {
     @Override
     public String name() {
         return "Logistic growth (independent species)";
+    }
+
+    @Override
+    public Set<ParameterGroup> parameterGroups() {
+        return EnumSet.of(ParameterGroup.GROWTH_RATE, ParameterGroup.CARRYING_CAPACITY);
+    }
+
+    @Override
+    public String equations() {
+        return "dN_i/dt = r_i * N_i * (1 - N_i / K_i)";
     }
 
     @Override

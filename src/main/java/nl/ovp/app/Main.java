@@ -3,7 +3,7 @@ package nl.ovp.app;
 import javax.swing.SwingUtilities;
 
 import nl.ovp.data.CsvDataLoader;
-import nl.ovp.data.HerbivoreCount;
+import nl.ovp.data.HistoryReplay;
 import nl.ovp.model.ModelParameters;
 import nl.ovp.model.ModelRegistry;
 import nl.ovp.model.PopulationModel;
@@ -36,7 +36,7 @@ public final class Main {
         if (hasFlag(args, "--cli")) {
             runCli(args);
         } else {
-            SwingUtilities.invokeLater(() -> new MainWindow().setVisible(true));
+            SwingUtilities.invokeLater(() -> MainWindow.launch());
         }
     }
 
@@ -62,20 +62,7 @@ public final class Main {
 
     /** Sets the start year, the observed initial counts of that year, and the known events. */
     static void applyReplay(ModelParameters p, int year) {
-        CsvDataLoader loader = new CsvDataLoader();
-        HerbivoreCount start = loader.loadHerbivores().stream()
-            .filter(c -> c.year() == year)
-            .findFirst()
-            .orElseThrow(() -> new IllegalArgumentException("No herbivore counts for year " + year));
-        p.startYear = year;
-        p.initialCattle = orZero(start.cattle());
-        p.initialHorses = orZero(start.horses());
-        p.initialDeer = orZero(start.deer());
-        p.events = loader.loadEvents();
-    }
-
-    private static double orZero(Double value) {
-        return value == null ? 0.0 : value;
+        HistoryReplay.apply(p, year, new CsvDataLoader());
     }
 
     private static boolean hasFlag(String[] args, String flag) {

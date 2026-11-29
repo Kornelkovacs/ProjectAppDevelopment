@@ -1,5 +1,8 @@
 package nl.ovp.model;
 
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Iteration 4: grass as a state variable that cattle, horses and deer eat, with
  * seasons and starvation in winter. Food supply is modelled explicitly instead of
@@ -65,6 +68,22 @@ public final class SeasonalGrazingModel implements PopulationModel {
     @Override
     public String name() {
         return "Seasonal grazing (grass + cattle, horses, deer)";
+    }
+
+    @Override
+    public Set<ParameterGroup> parameterGroups() {
+        return EnumSet.of(ParameterGroup.CLIMATE, ParameterGroup.GRAZING);
+    }
+
+    @Override
+    public String equations() {
+        return "T(t)    = meanAnnualTemperature + deltaT + seasonalAmplitude * cos(2 pi (t - 6.5/12))\n"
+            + "GP(t)   = exp(-0.5 * ((T(t) - t0) / var)^2)\n"
+            + "s(t)    = (1 - cos 2 pi t) / 2\n"
+            + "f(G)    = G / (G + G_h)\n"
+            + "c_i     = max(0, 1 + s_i * deltaT)\n"
+            + "dG/dt   = r * GP(t) * G * (1 - G/K) - d * (1 - GP(t)) * G - f(G) * sum_i(q_i * N_i)\n"
+            + "dN_i/dt = N_i * [2 b_i c_i s(t) f(G) - m_i - w_i (1 - s(t)) (1 - f(G))] + M_i(t)";
     }
 
     @Override

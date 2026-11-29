@@ -2,6 +2,7 @@ package nl.ovp.ui;
 
 import java.util.concurrent.ExecutionException;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javax.swing.SwingWorker;
 
@@ -12,31 +13,33 @@ import nl.ovp.solver.SimulationResult;
 import nl.ovp.solver.Simulator;
 
 /**
- * Runs a {@link Simulator} off the Event Dispatch Thread, so a long or
- * pathological run (e.g. a very small step size over a long horizon) never
- * freezes the GUI. Results (or failures) are delivered back on the EDT via
- * the given callbacks.
+ * Runs simulation work off the Event Dispatch Thread, so a long or pathological
+ * run (e.g. a very small step size over a long horizon, or a large sweep) never
+ * freezes the GUI. Results (or failures) are delivered back on the EDT via the
+ * given callbacks. {@link #single} is one {@link Simulator} run; the general
+ * constructor takes any job (a scenario sweep, a history replay).
  */
-final class SimulationWorker extends SwingWorker<SimulationResult, Void> {
+final class SimulationWorker<T> extends SwingWorker<T, Void> {
 
-    private final PopulationModel model;
-    private final OdeSolver solver;
-    private final ModelParameters parameters;
-    private final Consumer<SimulationResult> onSuccess;
+    private final Supplier<T> job;
+    private final Consumer<T> onSuccess;
     private final Consumer<Exception> onError;
 
-    SimulationWorker(PopulationModel model, OdeSolver solver, ModelParameters parameters,
-                      Consumer<SimulationResult> onSuccess, Consumer<Exception> onError) {
-        this.model = model;
-        this.solver = solver;
-        this.parameters = parameters;
+    SimulationWorker(Supplier<T> job, Consumer<T> onSuccess, Consumer<Exception> onError) {
+        this.job = job;
         this.onSuccess = onSuccess;
         this.onError = onError;
     }
 
+    /** One simulation run of {@code model} with {@code parameters}. */
+    static SimulationWorker<SimulationResult> single(PopulationModel model, OdeSolver solver, ModelParameters parameters,
+                                                     Consumer<SimulationResult> onSuccess, Consumer<Exception> onError) {
+        return new SimulationWorker<>(() -> new Simulator().run(model, solver, parameters), onSuccess, onError);
+    }
+
     @Override
-    protected SimulationResult doInBackground() {
-        return new Simulator().run(model, solver, parameters);
+    protected T doInBackground() {
+        return job.get();
     }
 
     @Override
